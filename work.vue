@@ -667,6 +667,9 @@ try {
                                            
                                             if (includeChild)
                                                            subdivisionArray = ArrayExtract(getChildSubdivisionArray(subdivisionArray), "id");
+                                            // 02.12.2026: если под фильтры не нашлось ни одного подразделения, ставим [0], чтобы не было SQL "in ()"
+                                            if (ArrayCount(subdivisionArray) == 0)
+                                                           subdivisionArray = [0];
                                            
                                             positionArray = tools.read_object(CONTEXT.GetOptProperty("position_id_name", "[]"));
                                             if (ArrayCount(positionArray) > 0)
@@ -684,6 +687,15 @@ try {
                                                            groupArray = ArrayExtract(groupArray, "id");
                                             else
                                                            groupArray = ArrayExtract(getGroupArray([]), "id");
+                                            // 02.12.2026: пустой список даёт SQL "in ()" и ошибку в новой версии. [0] означает "ничего не найдено", отчёт будет пустым
+                                            if (ArrayCount(cityArray) == 0)
+                                                           cityArray = [0];
+                                            if (ArrayCount(mirCodeArray) == 0)
+                                                           mirCodeArray = [0];
+                                            if (ArrayCount(positionArray) == 0)
+                                                           positionArray = [0];
+                                            if (ArrayCount(groupArray) == 0)
+                                                           groupArray = [0];
                                            
                                             educationMethodArray = tools.read_object(CONTEXT.GetOptProperty("education_method_id_name", "[]"));
                                             if (ArrayCount(educationMethodArray) > 0)
