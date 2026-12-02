@@ -2,6 +2,10 @@
 // Пустые списки (город, подразделение, должность, программа, мероприятие, курс, оценка) заменялись заглушкой [{id: 0}].
 // ArrayMerge(arr, "This", ",") по массиву ОБЪЕКТОВ в новой версии даёт пустую строку, отсюда SQL "in ()" и ошибка.
 // Заглушка заменена на [0] (массив чисел, как после ArrayExtract): "in (0)" ничего не находит, смысл прежний.
+// В выгрузке (create_report) пустые списки фильтров тоже заменяются на [0], отчёт выгружается пустым.
+// Исправлены старые ошибки SQL, которые прежняя версия молча глотала: ORDER BY по [cs].[id] в запросе оценок
+// (алиаса cs там нет, нужен [as].[id]); фильтры по датам программ/мероприятий/курсов/оценок дописывались
+// в sqlStr0 вместо sqlStr и ломали следующий запрос.
 EnableLog("report_log_1", true);
 writeLog = 1;
 function alertLog(_str) {
@@ -831,9 +835,9 @@ try {
                                             sqlStr.AppendStr("           WHERE [es].[education_method_id] in (" + ArrayMerge(educationMethodArray, "This", ",") + ")\r\n");
                                             sqlStr.AppendStr("                          AND [ers].[is_assist] = 1\r\n");
                                             if (educationMethodDateStart != "")
-                                                           sqlStr0.AppendStr("AND [es].[start_date] >= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(educationMethodDateStart), 0, 0, 0))), "'", "").split("+")[0] + "'\r\n");
+                                                           sqlStr.AppendStr("AND [es].[start_date] >= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(educationMethodDateStart), 0, 0, 0))), "'", "").split("+")[0] + "'\r\n");
                                             if (educationMethodDateEnd != "")
-                                                           sqlStr0.AppendStr("AND [es].[start_date] <= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(educationMethodDateEnd), 23, 59, 59))), "'", "").split("+")[0] + "'\r\n");
+                                                           sqlStr.AppendStr("AND [es].[start_date] <= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(educationMethodDateEnd), 23, 59, 59))), "'", "").split("+")[0] + "'\r\n");
                                             sqlStr.AppendStr("           ORDER BY [ers].[person_id] ASC, [ems].[id] ASC, [es].[start_date] DESC\r\n");
                                             edMetAr = XQuery("sql:" + sqlStr.GetStr());                                      
                                             for (elem in edMetAr) {
@@ -882,9 +886,9 @@ try {
                                             sqlStr.AppendStr("                          AND [ers].[is_assist] = 1\r\n");
                                             sqlStr.AppendStr("                          AND [es].[id] in (" + ArrayMerge(eventArray, "This", ",") + ")\r\n");
                                             if (eventDateStart != "")
-                                                           sqlStr0.AppendStr("AND [es].[start_date] >= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(eventDateStart), 0, 0, 0))), "'", "").split("+")[0] + "'\r\n");
+                                                           sqlStr.AppendStr("AND [es].[start_date] >= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(eventDateStart), 0, 0, 0))), "'", "").split("+")[0] + "'\r\n");
                                             if (eventDateEnd != "")
-                                                           sqlStr0.AppendStr("AND [es].[start_date] <= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(eventDateEnd), 23, 59, 59))), "'", "").split("+")[0] + "'\r\n");
+                                                           sqlStr.AppendStr("AND [es].[start_date] <= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(eventDateEnd), 23, 59, 59))), "'", "").split("+")[0] + "'\r\n");
                                             sqlStr.AppendStr("           ORDER BY [ers].[person_id], [es].[id], [es].[start_date]\r\n");
                                             evAr = XQuery("sql:" + sqlStr.GetStr());                                
                                             for (elem in evAr) {
@@ -934,9 +938,9 @@ try {
                                             sqlStr.AppendStr("                          AND [ls].[state_id] != 3\r\n");
                                             sqlStr.AppendStr("                          AND [cs].[id] in (" + ArrayMerge(courseArray, "This", ",") + ")\r\n");
                                             if (courseDateStart != "")
-                                                           sqlStr0.AppendStr("AND [ls].[start_usage_date] >= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(courseDateStart), 0, 0, 0))), "'", "").split("+")[0] + "'\r\n");
+                                                           sqlStr.AppendStr("AND [ls].[start_usage_date] >= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(courseDateStart), 0, 0, 0))), "'", "").split("+")[0] + "'\r\n");
                                             if (courseDateEnd != "")
-                                                           sqlStr0.AppendStr("AND [ls].[start_usage_date] <= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(courseDateEnd), 23, 59, 59))), "'", "").split("+")[0] + "'\r\n");
+                                                           sqlStr.AppendStr("AND [ls].[start_usage_date] <= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(courseDateEnd), 23, 59, 59))), "'", "").split("+")[0] + "'\r\n");
                                             sqlStr.AppendStr("           ORDER BY [ls].[person_id], [cs].[id], [ls].[start_usage_date]\r\n");
                                             //alertLog(sqlStr.GetStr());
                                             coAr = XQuery("sql:" + sqlStr.GetStr());
@@ -975,10 +979,10 @@ try {
                                             sqlStr.AppendStr("                          AND [as].[id] in (" + ArrayMerge(assessmentArray, "This", ",") + ")\r\n");
                                             sqlStr.AppendStr("                          AND [tls].[state_id] != 3\r\n");
                                             if (assessmentDateStart != "")
-                                                           sqlStr0.AppendStr("AND [tls].[start_usage_date] >= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(assessmentDateStart), 0, 0, 0))), "'", "").split("+")[0] + "'\r\n");
+                                                           sqlStr.AppendStr("AND [tls].[start_usage_date] >= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(assessmentDateStart), 0, 0, 0))), "'", "").split("+")[0] + "'\r\n");
                                             if (assessmentDateEnd != "")
-                                                           sqlStr0.AppendStr("AND [tls].[start_usage_date] <= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(assessmentDateEnd), 23, 59, 59))), "'", "").split("+")[0] + "'\r\n");
-                                            sqlStr.AppendStr("           ORDER BY [tls].[person_id], [cs].[id], [tls].[start_usage_date]\r\n");
+                                                           sqlStr.AppendStr("AND [tls].[start_usage_date] <= '" + StrReplace(String(SqlLiteral(DateNewTime(Date(assessmentDateEnd), 23, 59, 59))), "'", "").split("+")[0] + "'\r\n");
+                                            sqlStr.AppendStr("           ORDER BY [tls].[person_id], [as].[id], [tls].[start_usage_date]\r\n");
                                             asAr = XQuery("sql:" + sqlStr.GetStr());
                                             for (elem in asAr) {
                                                            /*if (resArray[elem.key] == undefined) {
