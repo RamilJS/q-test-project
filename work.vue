@@ -8,7 +8,7 @@ function alert(_string) {
     return _string;
 }
 
-iUserID = 7311507899656113337; // Велиев Р.Р. (под кем считать)
+iUserID = OptInt("7311507899656113337"); // Велиев Р.Р. (под кем считать)
 
 aCourses = [
     { name: "Делегирование (НЕ добавляется)", id: "6907626470756061690" },
@@ -19,7 +19,7 @@ aCourses = [
     { name: "Видеокурс Excel 2010 (добавляется)", id: "6137528514477902340" }
 ];
 
-alert("----- СТАРТ диагностики uni_catalog_list");
+alert("----- СТАРТ диагностики uni_catalog_list (v2)");
 
 try { teUser = tools.open_doc(iUserID).TopElem; }
 catch (_exUser) { teUser = null; alert("Не открылся сотрудник: " + ExtractUserError(_exUser)); }
@@ -51,8 +51,8 @@ for (oCourse in aCourses)
         oParam.SetProperty("disp_array", true);
         oParam.SetProperty("array", "[]");
         oParam.SetProperty("array_link_field", "id");
-        oParam.SetProperty("array_selected", "[{\"disp\":\"x\",\"id\":\"" + oCourse.id + "\"}]");
-        oParam.SetProperty("ids_str", "[{\"disp\":\"x\",\"id\":\"" + oCourse.id + "\"}]");
+        oParam.SetProperty("array_selected", '[{"disp":"x","id":"' + oCourse.id + '"}]');
+        oParam.SetProperty("ids_str", '[{"disp":"x","id":"' + oCourse.id + '"}]');
         oParam.SetProperty("show_all", true);
         oParam.SetProperty("disp_sort", true);
         oParam.SetProperty("sort_direct", "+");
@@ -66,7 +66,8 @@ for (oCourse in aCourses)
         oEnv.SetProperty("curUserID", iUserID);
         oEnv.SetProperty("curUser", teUser);
 
-        oRes = tools_web.get_catalog_list_arrays(oParam, oEnv, {}, null);
+        oLng = new Object();
+        oRes = tools_web.get_catalog_list_arrays(oParam, oEnv, oLng, null);
         alert("  Шаг 2: найдено " + ArrayCount(oRes.arrData));
         alert("  Шаг 2: запрос sQuery = " + oRes.GetOptProperty("sQuery", "[нет]"));
     }
