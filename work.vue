@@ -1,13 +1,14 @@
 // Отчет для банка: LEARNING (custom_report 0x601023D073AB7E8D), код отчёта (custom_x).
 // 21.12.2026: на проде SQL возвращает строки, но отчёт пустой (на тесте работает).
-// Добавлена построчная обработка в try с логированием ошибок, чтобы одна битая строка
-// не обнуляла весь отчёт и было видно, на какой строке и почему падает.
+// Причина: getPersonCostForHour падала на отдельных мероприятиях, исключение обнуляло весь отчёт.
+// Теперь строки обрабатываются в try: если стоимость не посчиталась, берётся значение из SQL,
+// строка остаётся в отчёте, а мероприятие пишется в лог.
 // Из кода убраны закомментированные куски, логика SQL не менялась.
 
-EnableLog('Ramil', true);
+EnableLog('Ramil_bank_report', true);
 function alert(_string)
 {
-    LogEvent('Ramil', _string);
+    LogEvent('Ramil_bank_report', _string);
     return _string;
 }
 alert('start_bank_report');
@@ -219,7 +220,18 @@ for (respElem in tempArray)
         for (fldRespElem in respElem)
         {
             if (fldRespElem.Name == "cost")
-                fldRespElemString = getPersonCostForHour(Int(respElem.event_id), String(fldRespElem));
+            {
+                try
+                {
+                    fldRespElemString = getPersonCostForHour(Int(respElem.event_id), String(fldRespElem));
+                }
+                catch (_exCost)
+                {
+                    // Стоимость не посчиталась: оставляем значение из SQL, строку не теряем
+                    fldRespElemString = String(fldRespElem);
+                    alert('Строка ' + iRow + ': не посчитана стоимость, event_id=' + respElem.event_id + ' [' + respElem.name + ']: ' + ExtractUserError(_exCost));
+                }
+            }
             else
                 fldRespElemString = String(fldRespElem);
             r.SetProperty(fldRespElem.Name, fldRespElemString);
