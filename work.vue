@@ -1,4 +1,3 @@
-
 // ВТБЛ. Личный кабинет / Заявки (сотрудник) - remote_collection GetPersonRequestsVTBL (0x6686B61E46F63093)
 // 23.12.2026: диагностика. В блоке "Мои заявки" в ЛК не видны старые (архивные) заявки.
 // Логика выборки не изменена, добавлен только лог Ramil:
@@ -85,16 +84,25 @@ catch (_exDirect)
     alert("  XQuery напрямую: ОШИБКА " + ExtractUserError(_exDirect));
 }
 
-if ( tools_web.check_collection_access( curUser, iPersonID, SCOPE_WVARS.GetOptProperty( "sPersonAccessType" ) ) )
+sStep = "check_collection_access";
+try
 {
+bAccess = tools_web.check_collection_access( curUser, iPersonID, SCOPE_WVARS.GetOptProperty( "sPersonAccessType" ) );
+alert("  check_collection_access = " + bAccess);
+if ( bAccess )
+{
+    sStep = "libStaff.GetPersonRequests";
     oLibRes = tools.call_code_library_method( "libStaff", "GetPersonRequests", [ iPersonID, iRequestTypeID, sStatus, oCollectionParams ] );
+    sStep = "разбор ответа библиотеки";
+    alert("  libStaff.GetPersonRequests: error=" + oLibRes.GetOptProperty("error") + ", errorText=" + oLibRes.GetOptProperty("errorText"));
     ERROR = oLibRes.error;
     MESSAGE = tools.get_code_library_error_message( oLibRes, Env );
     RESULT = oLibRes.requests;
     PAGING = oLibRes.paging;
     DATA = oLibRes.data;
 
-    alert("  libStaff.GetPersonRequests: error=" + ERROR + ", вернула " + ArrayCount(RESULT) + " заявок. Статусы: " + StatusStat(RESULT));
+    sStep = "подсчёт результата";
+    alert("  libStaff.GetPersonRequests вернула " + ArrayCount(RESULT) + " заявок. Статусы: " + StatusStat(RESULT));
     try { alert("  PAGING на выходе: SIZE=" + PAGING.SIZE + ", INDEX=" + PAGING.INDEX + ", TOTAL=" + PAGING.TOTAL); } catch (_exP2) { alert("  PAGING на выходе: нет"); }
 
     if ( SORT.FIELD != null && SORT.FIELD != undefined && SORT.FIELD != "" )
@@ -107,4 +115,11 @@ else
     alert("  Нет доступа (check_collection_access = false)");
     ERROR = 403;
     MESSAGE = tools_web.get_web_const( 'nedostatochnopr', Env.GetOptProperty( "curLngWeb", [] ) );
+}
+try { alert("  ГОТОВО, отдано заявок: " + ArrayCount(RESULT)); } catch (_exDone) { alert("  ГОТОВО"); }
+}
+catch (_exMain)
+{
+    alert("  ОШИБКА на шаге [" + sStep + "]: " + ExtractUserError(_exMain));
+    throw _exMain;
 }
