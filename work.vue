@@ -1,6 +1,9 @@
 // ВТБЛ. Личный кабинет / Заявки (сотрудник) - remote_collection GetPersonRequestsVTBL (0x6686B61E46F63093)
-// 23.12.2026: диагностика. В блоке "Мои заявки" в ЛК не видны старые (архивные) заявки.
-// Логика выборки не изменена, добавлен только лог Ramil:
+// 23.12.2026: в блоке "Мои заявки" в ЛК не отображались заявки.
+// Причина: после обновления у libStaff.GetPersonRequests появился новый 4-й параметр aTypeCodes,
+// oCollectionParams сдвинулся на 5-е место. Выборка передавала его 4-м, библиотека падала
+// (staff_library.js, строка 919). Исправлено: 4-м передаётся пустой массив aTypeCodes.
+// Диагностический лог Ramil (после проверки можно удалить):
 //   - с какими параметрами вызвана выборка (сотрудник, тип, статус, фильтры, пейджинг);
 //   - сколько заявок вернула стандартная libStaff.GetPersonRequests и с какими статусами;
 //   - сколько заявок у сотрудника в базе напрямую (XQuery) и с какими статусами.
@@ -92,7 +95,7 @@ alert("  check_collection_access = " + bAccess);
 if ( bAccess )
 {
     sStep = "libStaff.GetPersonRequests";
-    oLibRes = tools.call_code_library_method( "libStaff", "GetPersonRequests", [ iPersonID, iRequestTypeID, sStatus, oCollectionParams ] );
+    oLibRes = tools.call_code_library_method( "libStaff", "GetPersonRequests", [ iPersonID, iRequestTypeID, sStatus, [], oCollectionParams ] );
     sStep = "разбор ответа библиотеки";
     alert("  libStaff.GetPersonRequests: error=" + oLibRes.GetOptProperty("error") + ", errorText=" + oLibRes.GetOptProperty("errorText"));
     ERROR = oLibRes.error;
